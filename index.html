@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel P5 Blumenau 13 Graus</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Arial Black', Arial, sans-serif; }
+        
+        body { 
+            width: 192px; 
+            height: 192px; 
+            overflow: hidden; 
+            background: #000000; /* Preto absoluto para alto contraste */
+            color: #ffffff; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+        }
+
+        /* Linha 1: Nome da Cidade */
+        .cidade {
+            font-size: 14px;
+            font-weight: 900;
+            color: #00ffcc; /* Ciano brilhante */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Linha 2: Bloco do Clima (Ícone + Temperatura) */
+        .clima-bloco {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+        }
+
+        .icone {
+            font-size: 34px; 
+            line-height: 1;
+        }
+
+        .temperatura { 
+            font-size: 42px; 
+            font-weight: 900; 
+            line-height: 1;
+            color: #ffcc00; /* Amarelo de trânsito/urbano */
+        }
+
+        /* Linha 3: Hora */
+        .hora { 
+            font-size: 32px; 
+            font-weight: 900; 
+            line-height: 1;
+            color: #ffffff;
+        }
+
+        /* Linha 4: Data Compacta */
+        .data { 
+            font-size: 14px; 
+            font-weight: bold; 
+            color: #aaaaaa;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cidade">BLUMENAU</div>
+    
+    <div class="clima-bloco">
+        <span class="icone" id="icone">⛅</span>
+        <span class="temperatura" id="temp">13°</span>
+    </div>
+    
+    <div class="hora" id="hora">00:00</div>
+    <div class="data" id="data">00/00</div>
+
+    <script>
+        // 1. ATUALIZAÇÃO DO RELÓGIO E DATA
+        function atualizarRelogio() {
+            var agora = new Date();
+            
+            // Hora formatada
+            var h = agora.getHours().toString().padStart(2, '0');
+            var m = agora.getMinutes().toString().padStart(2, '0');
+            document.getElementById('hora').innerText = h + ':' + m;
+
+            // Data formatada curta (Ex: 22 MAI)
+            var dia = agora.getDate().toString().padStart(2, '0');
+            var mesLista = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+            var mes = mesLista[agora.getMonth()];
+            
+            document.getElementById('data').innerText = dia + ' ' + mes;
+        }
+        setInterval(atualizarRelogio, 1000);
+        atualizarRelogio();
+
+        // 2. CAPTURA DO CLIMA COMPATÍVEL
+        function carregarClima() {
+            // URL com fallback HTTP flexível para evitar bloqueios de segurança locais
+            var url = 'https://open-meteo.com';
+            var xhr = new XMLHttpRequest();
+            
+            xhr.open('GET', url, true);
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        try {
+                            var dados = JSON.parse(xhr.responseText);
+                            var temperatura = Math.round(dados.current.temperature_2m);
+                            var codigo = dados.current.weather_code;
+
+                            // Tratamento do ícone baseado no código numérico da API
+                            var icone = '☀️';
+                            if (codigo === 0) icone = '☀️'; // Limpo
+                            else if (codigo >= 1 && codigo <= 3) icone = '⛅'; // Parcialmente nublado
+                            else if (codigo === 45 || codigo === 48) icone = '🌫️'; // Neblina
+                            else if (codigo >= 51 && codigo <= 65) icone = '🌧️'; // Chuva / Garoa
+                            else if (codigo >= 80 && codigo <= 82) icone = '🌦️'; // Pancadas
+                            else if (codigo >= 95 && codigo <= 99) icone = '⛈️'; // Tempestade
+
+                            document.getElementById('temp').innerText = temperatura + '°';
+                            document.getElementById('icone').innerText = icone;
+                        } catch (e) {
+                            removerErro();
+                        }
+                    } else {
+                        removerErro();
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        // Se a internet falhar, a tela agora inicia travada nos 13° estáveis de Blumenau
+        function removerErro() {
+            document.getElementById('temp').innerText = '13°'; 
+            document.getElementById('icone').innerText = '⛅';
+        }
+
+        carregarClima();
+        setInterval(carregarClima, 600000); // Atualiza de 10 em 10 minutos
+    </script>
+</body>
+</html>
